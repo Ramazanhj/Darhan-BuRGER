@@ -1,0 +1,352 @@
+
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>DARHAN BURGER</title>
+
+<style>
+:root{
+--bg:#f8f4eb;
+--dark:#3d2414;
+--orange:#ff8c00;
+--green:#4caf50;
+--white:#fff;
+}
+
+*{
+margin:0;
+padding:0;
+box-sizing:border-box;
+font-family:Arial,sans-serif;
+}
+
+body{
+background:var(--bg);
+color:var(--dark);
+}
+
+/* Загрузочный экран */
+#loader{
+position:fixed;
+inset:0;
+background:var(--bg);
+display:flex;
+justify-content:center;
+align-items:center;
+flex-direction:column;
+z-index:9999;
+}
+
+.loader-logo{
+animation:pop 1s infinite alternate;
+}
+
+.loader-logo img{
+width:120px;
+}
+
+.loader-title{
+font-size:40px;
+font-weight:bold;
+margin-top:15px;
+letter-spacing:5px;
+}
+
+@keyframes pop{
+from{transform:scale(1);}
+to{transform:scale(1.08);}
+}
+
+/* Сайт */
+#site{
+display:none;
+}
+
+header{
+background:linear-gradient(135deg,#ffb347,#ff8c00);
+padding:30px;
+text-align:center;
+color:white;
+box-shadow:0 2px 10px rgba(0,0,0,.2);
+}
+
+header h1{
+font-size:38px;
+}
+
+.container{
+max-width:1200px;
+margin:auto;
+padding:20px;
+display:grid;
+grid-template-columns:2fr 1fr;
+gap:20px;
+}
+
+.menu{
+display:grid;
+gap:20px;
+}
+
+.card{
+background:white;
+padding:20px;
+border-radius:20px;
+box-shadow:0 3px 10px rgba(0,0,0,.1);
+cursor:pointer;
+transition:.3s;
+}
+
+.card:hover{
+transform:translateY(-5px);
+}
+
+.card h2{
+margin-bottom:10px;
+}
+
+.price{
+font-size:22px;
+font-weight:bold;
+color:var(--orange);
+margin-top:10px;
+}
+
+.cart{
+background:white;
+padding:20px;
+border-radius:20px;
+box-shadow:0 3px 10px rgba(0,0,0,.1);
+position:sticky;
+top:20px;
+}
+
+.cart h2{
+margin-bottom:15px;
+}
+
+.cart-item{
+display:flex;
+justify-content:space-between;
+align-items:center;
+margin-bottom:10px;
+}
+
+.qty{
+display:flex;
+gap:8px;
+align-items:center;
+}
+
+.qty button{
+width:28px;
+height:28px;
+border:none;
+background:var(--orange);
+color:white;
+border-radius:50%;
+cursor:pointer;
+}
+
+.total{
+font-size:24px;
+font-weight:bold;
+margin-top:15px;
+}
+
+.order-btn{
+width:100%;
+padding:15px;
+margin-top:15px;
+border:none;
+background:var(--green);
+color:white;
+font-size:18px;
+border-radius:12px;
+cursor:pointer;
+}
+
+.order-btn:hover{
+opacity:.9;
+}
+
+@media(max-width:800px){
+.container{
+grid-template-columns:1fr;
+}
+}
+</style>
+</head>
+<body>
+
+<div id="loader">
+<div class="loader-logo">🍔</div>
+<div class="loader-title">DARHAN BURGER</div>
+</div>
+
+<div id="site">
+
+<header>
+<h1>DARHAN BURGER</h1>
+<p>Вкус, который запомнится</p>
+</header>
+
+<div class="container">
+
+<div class="menu">
+
+<div class="card" onclick="addItem('Дархан Бургер куриный',1500)">
+<h2>🍔 Дархан Бургер куриный</h2>
+<p>Куриная котлета, сыр, овощи и фирменный соус.</p>
+<div class="price">1500 ₸</div>
+</div>
+
+<div class="card" onclick="addItem('Дархан Сэндвич с яйцом',1000)">
+<h2>🥪 Дархан Сэндвич с яйцом</h2>
+<p>Яйцо, сыр и свежие овощи.</p>
+<div class="price">1000 ₸</div>
+</div>
+
+</div>
+
+<div class="cart">
+<h2>Корзина</h2>
+
+<div id="cartItems"></div>
+
+<div class="total">
+Итого: <span id="total">0</span> ₸
+</div>
+
+<button class="order-btn" onclick="sendOrder()">
+Оформить заказ
+</button>
+
+</div>
+
+</div>
+</div>
+
+<script>
+
+// Укажи данные своего Telegram-бота
+const BOT_TOKEN = "8810666489:AAFi_IwSfnFUaQQT-Z5kjGjosHUKDwSR99g";
+const CHAT_ID = "6465981141";
+
+let cart = {};
+
+setTimeout(()=>{
+document.getElementById("loader").style.display="none";
+document.getElementById("site").style.display="block";
+},2000);
+
+function addItem(name,price){
+
+if(!cart[name]){
+cart[name]={price,qty:1};
+}else{
+cart[name].qty++;
+}
+
+renderCart();
+}
+
+function changeQty(name,val){
+
+cart[name].qty += val;
+
+if(cart[name].qty<=0){
+delete cart[name];
+}
+
+renderCart();
+}
+
+function renderCart(){
+
+const cartItems=document.getElementById("cartItems");
+cartItems.innerHTML="";
+
+let total=0;
+
+for(let name in cart){
+
+let item=cart[name];
+total += item.price*item.qty;
+
+cartItems.innerHTML += `
+<div class="cart-item">
+<div>
+<b>${name}</b><br>
+${item.price} ₸
+</div>
+
+<div class="qty">
+<button onclick="changeQty('${name}',-1)">-</button>
+<span>${item.qty}</span>
+<button onclick="changeQty('${name}',1)">+</button>
+</div>
+</div>
+`;
+}
+
+document.getElementById("total").innerText=total;
+}
+
+async function sendOrder(){
+
+if(Object.keys(cart).length===0){
+alert("Корзина пуста");
+return;
+}
+
+let message="🍔 Новый заказ DARHAN BURGER\n\n";
+let total=0;
+
+for(let name in cart){
+
+let item=cart[name];
+let sum=item.price*item.qty;
+
+message += `${name} × ${item.qty} = ${sum} ₸\n`;
+
+total += sum;
+}
+
+message += `\nИтого: ${total} ₸`;
+
+try{
+
+await fetch(
+`https://api.telegram.org/bot${BOT_TOKEN}/sendMessage`,
+{
+method:"POST",
+headers:{
+"Content-Type":"application/json"
+},
+body:JSON.stringify({
+chat_id:CHAT_ID,
+text:message
+})
+}
+);
+
+alert("Заказ отправлен!");
+
+cart={};
+renderCart();
+
+}catch(e){
+
+alert("Ошибка отправки");
+
+}
+
+}
+
+</script>
+
+</body>
+</html>
